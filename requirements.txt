@@ -1,0 +1,11 @@
+fastapi
+uvicorn[standard]
+sqlalchemy
+pydantic
+reportlab
+python-barcode[images]
+Pillow
+jinja2
+python-multipart
+aiofiles
+psycopg2-binary

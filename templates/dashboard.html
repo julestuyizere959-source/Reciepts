@@ -1,0 +1,568 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>{{ company.name }} — POS Receipt System</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:      #0f0f0f;
+      --panel:   #1a1a1a;
+      --border:  #2e2e2e;
+      --accent:  #e8b84b;
+      --text:    #f0f0f0;
+      --muted:   #888;
+      --input:   #111;
+      --radius:  6px;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      font-size: 14px;
+      min-height: 100vh;
+    }
+
+    header {
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+      padding: 16px 28px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    header h1 { font-size: 1.1rem; font-weight: 700; letter-spacing: 1px; }
+    header h1 span { color: var(--accent); }
+    header .subtitle { font-size: 0.75rem; color: var(--muted); }
+
+    .layout {
+      display: grid;
+      grid-template-columns: 1fr 340px;
+      gap: 20px;
+      padding: 24px 28px;
+      max-width: 1200px;
+      margin: 0 auto;
+    }
+    @media (max-width: 860px) {
+      .layout { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      margin-bottom: 16px;
+    }
+    .card-title {
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 1.5px;
+      color: var(--accent);
+      margin-bottom: 14px;
+      font-weight: 700;
+    }
+
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
+
+    label { font-size: 0.72rem; color: var(--muted); display: block; margin-bottom: 4px; }
+
+    input, select, textarea {
+      width: 100%;
+      background: var(--input);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      color: var(--text);
+      padding: 8px 10px;
+      font-size: 0.85rem;
+      outline: none;
+      font-family: inherit;
+    }
+    input:focus, select:focus, textarea:focus {
+      border-color: var(--accent);
+    }
+    select option { background: #1a1a1a; }
+
+    /* Items table */
+    .items-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-bottom: 12px;
+    }
+    .items-table th {
+      font-size: 0.65rem;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: var(--muted);
+      padding: 6px 4px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+    }
+    .items-table td { padding: 4px; vertical-align: middle; }
+    .items-table input { font-size: 0.8rem; padding: 6px 8px; }
+    .items-table select { font-size: 0.8rem; padding: 6px 8px; }
+
+    .btn-icon {
+      background: none;
+      border: 1px solid #ff4444;
+      color: #ff4444;
+      border-radius: 4px;
+      width: 28px;
+      height: 28px;
+      cursor: pointer;
+      font-size: 1rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .btn-icon:hover { background: #ff444422; }
+
+    .btn-add {
+      background: none;
+      border: 1px dashed var(--border);
+      color: var(--muted);
+      border-radius: 4px;
+      padding: 8px 16px;
+      cursor: pointer;
+      font-size: 0.8rem;
+      width: 100%;
+    }
+    .btn-add:hover { border-color: var(--accent); color: var(--accent); }
+
+    /* Totals panel */
+    .totals-line {
+      display: flex;
+      justify-content: space-between;
+      padding: 5px 0;
+      font-size: 0.82rem;
+      border-bottom: 1px solid var(--border);
+    }
+    .totals-line:last-child { border-bottom: none; }
+    .totals-line .lbl { color: var(--muted); }
+    .totals-line.total-row {
+      font-size: 1.1rem;
+      font-weight: 700;
+      color: var(--accent);
+      margin-top: 4px;
+    }
+
+    .tax-toggle { display: flex; align-items: center; gap: 8px; margin-top: 10px; }
+    .tax-toggle input[type=checkbox] { width: auto; }
+    .tax-toggle label { margin: 0; font-size: 0.78rem; color: var(--muted); }
+
+    .discount-row { margin-top: 10px; }
+
+    /* Submit button */
+    .btn-submit {
+      width: 100%;
+      background: var(--accent);
+      color: #000;
+      border: none;
+      border-radius: var(--radius);
+      padding: 14px;
+      font-size: 0.95rem;
+      font-weight: 700;
+      letter-spacing: 1px;
+      cursor: pointer;
+      margin-top: 14px;
+    }
+    .btn-submit:hover { background: #f5c96a; }
+    .btn-submit:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    /* Result card */
+    #result-card {
+      display: none;
+      background: var(--panel);
+      border: 1px solid #2a5c2a;
+      border-radius: var(--radius);
+      padding: 20px;
+      margin-top: 16px;
+    }
+    #result-card h3 { color: #4caf50; font-size: 0.85rem; margin-bottom: 8px; }
+
+    /* Recent receipts */
+    .receipt-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 0;
+      border-bottom: 1px solid var(--border);
+      font-size: 0.8rem;
+    }
+    .receipt-item:last-child { border-bottom: none; }
+    .receipt-item .ri-id { color: var(--accent); font-weight: 700; }
+    .receipt-item .ri-info { color: var(--muted); font-size: 0.7rem; margin-top: 2px; }
+    .receipt-item .ri-total { font-weight: 700; text-align: right; }
+    .receipt-item a { color: var(--muted); font-size: 0.7rem; text-decoration: none; }
+    .receipt-item a:hover { color: var(--accent); }
+
+    .empty-state { color: var(--muted); font-size: 0.8rem; text-align: center; padding: 20px 0; }
+  </style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>&#9673; <span>{{ company.name }}</span> — Transport Receipts</h1>
+    <div class="subtitle">Nairobi Transportation Booking &amp; Receipt System</div>
+  </div>
+  <div style="color:var(--muted);font-size:0.75rem;">{{ company.address }} &nbsp;|&nbsp; {{ company.phone }}</div>
+</header>
+
+<div class="layout">
+
+  <!-- ── LEFT: Receipt form ── -->
+  <div>
+    <form id="receipt-form">
+
+      <!-- Company info (optional override) -->
+      <div class="card">
+        <div class="card-title">Business Info <span style="color:var(--muted);font-weight:400;font-size:0.65rem">(leave blank to use defaults)</span></div>
+        <div class="grid-2">
+          <div>
+            <label>Company Name</label>
+            <input name="company_name" placeholder="{{ company.name }}">
+          </div>
+          <div>
+            <label>Phone</label>
+            <input name="company_phone" placeholder="{{ company.phone }}">
+          </div>
+          <div>
+            <label>Address</label>
+            <input name="company_address" placeholder="{{ company.address }}">
+          </div>
+          <div>
+            <label>City / Location</label>
+            <input name="company_city" placeholder="{{ company.city }}">
+          </div>
+          <div>
+            <label>TIN (Tax ID Number)</label>
+            <input name="company_tin" placeholder="{{ company.tin if company.tin else 'e.g. 123456789' }}" maxlength="15">
+          </div>
+        </div>
+      </div>
+
+      <!-- Trip / booking info -->
+      <div class="card">
+        <div class="card-title">Trip &amp; Booking</div>
+        <div class="grid-3" style="margin-bottom:12px">
+          <div>
+            <label>Booking #</label>
+            <input name="order_number" id="order_number" required placeholder="e.g. 20592">
+          </div>
+          <div>
+            <label>Service Type</label>
+            <select name="service_type">
+              <option>Airport Transfer</option>
+              <option>City Transfer</option>
+              <option>Long Distance</option>
+              <option>Tour Package</option>
+              <option>Corporate Hire</option>
+              <option>Event Transport</option>
+            </select>
+          </div>
+          <div>
+            <label>Payment Method</label>
+            <select name="payment_method">
+              <option value="">— Select —</option>
+              <option>Cash (KES)</option>
+              <option>M-Pesa</option>
+              <option>Card (Visa/Mastercard)</option>
+              <option>Bank Transfer</option>
+              <option>Corporate Account</option>
+            </select>
+          </div>
+          <div>
+            <label>Driver Name</label>
+            <input name="server" placeholder="e.g. James Mwangi">
+          </div>
+          <div>
+            <label>Vehicle / Plate No.</label>
+            <input name="station" placeholder="e.g. KCB 123A">
+          </div>
+          <div>
+            <label>Pick-up Point</label>
+            <input name="table_number" placeholder="e.g. JKIA Terminal 1">
+          </div>
+        </div>
+        <div class="grid-2">
+          <div>
+            <label>Drop-off Point</label>
+            <input name="room_number" placeholder="e.g. Westlands, Nairobi">
+          </div>
+          <div>
+            <label>Booking Period / Notes</label>
+            <input name="booking_period" placeholder="e.g. 3 days, 09–12 Jun">
+          </div>
+        </div>
+        <div class="grid-2" style="margin-top:12px">
+          <div>
+            <label>Customer Name</label>
+            <input name="customer_name" placeholder="e.g. John Kamau">
+          </div>
+          <div>
+            <label>Customer Phone</label>
+            <input name="customer_phone" placeholder="e.g. 0712 345 678">
+          </div>
+        </div>
+      </div>
+
+      <!-- Line items -->
+      <div class="card">
+        <div class="card-title">Services &amp; Charges</div>
+        <table class="items-table">
+          <thead>
+            <tr>
+              <th style="width:50px">Qty</th>
+              <th>Description</th>
+              <th style="width:90px">Category</th>
+              <th style="width:100px">Unit Price</th>
+              <th style="width:100px">Total</th>
+              <th style="width:36px"></th>
+            </tr>
+          </thead>
+          <tbody id="items-body">
+            <!-- rows injected by JS -->
+          </tbody>
+        </table>
+        <button type="button" class="btn-add" onclick="addItem()">+ Add Item</button>
+      </div>
+
+      <!-- Notes -->
+      <div class="card">
+        <div class="card-title">Notes (optional)</div>
+        <textarea name="notes" rows="2" placeholder="Special instructions, order details…"></textarea>
+      </div>
+
+    </form>
+  </div>
+
+  <!-- ── RIGHT: Totals + submit ── -->
+  <div>
+    <div class="card">
+      <div class="card-title">Summary</div>
+
+      <div class="totals-line">
+        <span class="lbl">Subtotal</span>
+        <span id="sum-subtotal">Rwf 0.00</span>
+      </div>
+      <div class="totals-line" id="discount-line" style="display:none">
+        <span class="lbl">Discount</span>
+        <span id="sum-discount">- {{ company.currency }} 0.00</span>
+      </div>
+      <div class="totals-line total-row">
+        <span>TOTAL</span>
+        <span id="sum-total">{{ company.currency }} 0.00</span>
+      </div>
+
+      <div class="discount-row">
+        <label>Discount ({{ company.currency }})</label>
+        <input type="number" id="discount-input" value="0" min="0" step="0.01" oninput="recalc()">
+      </div>
+
+      <button class="btn-submit" type="button" onclick="submitReceipt()">
+        &#9654; Generate Receipt
+      </button>
+
+      <div id="result-card">
+        <h3>&#10003; Receipt Created!</h3>
+        <div style="font-size:0.78rem;color:var(--muted)" id="result-info"></div>
+      </div>
+    </div>
+
+    <!-- Recent receipts -->
+    <div class="card">
+      <div class="card-title">Recent Receipts</div>
+      <div id="recent-list"><div class="empty-state">Loading…</div></div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+  const CURRENCY = "{{ company.currency }}";
+  let itemCount = 0;
+
+  function fmt(n) { return CURRENCY + ' ' + Number(n).toLocaleString('en', {minimumFractionDigits:2, maximumFractionDigits:2}); }
+
+  function addItem(qty='', name='', cat='transfer', up='', tp='') {
+    itemCount++;
+    const id = itemCount;
+    const cats = ['transfer','airport','surcharge','toll','waiting','extras','other'];
+    const opts = cats.map(c=>`<option value="${c}"${c===cat?' selected':''}>${c.charAt(0).toUpperCase()+c.slice(1)}</option>`).join('');
+    const row = document.createElement('tr');
+    row.id = `item-row-${id}`;
+    row.innerHTML = `
+      <td><input type="number" class="i-qty"  value="${qty || 1}" min="0.01" step="0.01" placeholder="1" oninput="calcRow(${id})"></td>
+      <td><input type="text"   class="i-name" value="${name}" placeholder="Item description"></td>
+      <td><select class="i-cat">${opts}</select></td>
+      <td><input type="number" class="i-up"   value="${up}"  min="0" step="0.01" placeholder="0.00" oninput="calcRow(${id})"></td>
+      <td><input type="number" class="i-tp"   value="${tp}" min="0" step="0.01" placeholder="0.00" oninput="calcFromTotal(${id})" style="color:var(--accent)"></td>
+      <td><button type="button" class="btn-icon" onclick="removeItem(${id})">✕</button></td>
+    `;
+    document.getElementById('items-body').appendChild(row);
+    calcRow(id);
+  }
+
+  function removeItem(id) {
+    const row = document.getElementById(`item-row-${id}`);
+    if (row) row.remove();
+    recalc();
+  }
+
+  function calcRow(id) {
+    const row = document.getElementById(`item-row-${id}`);
+    const qty = parseFloat(row.querySelector('.i-qty').value) || 0;
+    const up  = parseFloat(row.querySelector('.i-up').value)  || 0;
+    const tp  = qty * up;
+    row.querySelector('.i-tp').value = tp ? tp.toFixed(2) : '';
+    recalc();
+  }
+
+  // User typed the TOTAL directly → back-calculate unit price
+  function calcFromTotal(id) {
+    const row = document.getElementById(`item-row-${id}`);
+    const qty = parseFloat(row.querySelector('.i-qty').value) || 1;
+    const tp  = parseFloat(row.querySelector('.i-tp').value)  || 0;
+    const up  = tp / qty;
+    const upRounded = Math.round(up * 100) / 100;
+    row.querySelector('.i-up').value = upRounded ? upRounded.toFixed(2) : '';
+    // Sync total_price to qty × rounded unit_price so server validation always passes
+    const tpSynced = Math.round(qty * upRounded * 100) / 100;
+    row.querySelector('.i-tp').value = tpSynced ? tpSynced.toFixed(2) : '';
+    recalc();
+  }
+
+  function recalc() {
+    let sub = 0;
+    document.querySelectorAll('#items-body tr').forEach(row => {
+      sub += parseFloat(row.querySelector('.i-tp')?.value) || 0;
+    });
+    const discount = parseFloat(document.getElementById('discount-input').value) || 0;
+    const total    = sub - discount;
+
+    document.getElementById('sum-subtotal').textContent = fmt(sub);
+    document.getElementById('sum-discount').textContent = '- ' + fmt(discount);
+    document.getElementById('sum-total').textContent    = fmt(Math.max(0, total));
+
+    document.getElementById('discount-line').style.display = discount > 0 ? '' : 'none';
+  }
+
+  function buildPayload() {
+    const fd = new FormData(document.getElementById('receipt-form'));
+    const get = k => (fd.get(k)||'').trim();
+
+    const items = [];
+    document.querySelectorAll('#items-body tr').forEach(row => {
+      const qty  = parseFloat(row.querySelector('.i-qty')?.value)  || 0;
+      const name = (row.querySelector('.i-name')?.value || '').trim();
+      const cat  = row.querySelector('.i-cat')?.value  || 'food';
+      const up   = parseFloat(row.querySelector('.i-up')?.value)   || 0;
+      const tp   = parseFloat(row.querySelector('.i-tp')?.value)   || 0;
+      if (name && qty > 0) items.push({name, category:cat, quantity:qty, unit_price:up, total_price:tp});
+    });
+
+    if (!items.length) throw new Error('Add at least one item.');
+    if (!get('order_number')) throw new Error('Order number is required.');
+
+    const subtotal = items.reduce((s,i)=>s+i.total_price, 0);
+    const discount = parseFloat(document.getElementById('discount-input').value) || 0;
+    const tax      = 0;
+    const total    = Math.max(0, subtotal - discount);
+
+    return {
+      company_name:       get('company_name')       || null,
+      company_address:    get('company_address')    || null,
+      company_city:       get('company_city')       || null,
+      company_phone:      get('company_phone')      || null,
+      company_tin:        get('company_tin')        || null,
+      server:          get('server')          || null,
+      station:         get('station')         || null,
+      order_number:    get('order_number'),
+      service_type:    get('service_type')    || 'Dine In',
+      table_number:    get('table_number')    || null,
+      room_number:     get('room_number')     || null,
+      customer_name:   get('customer_name')   || null,
+      customer_phone:  get('customer_phone')  || null,
+      items, subtotal, tax, discount, total,
+      payment_method:  get('payment_method')  || null,
+      notes:           get('notes')           || null,
+    };
+  }
+
+  async function submitReceipt() {
+    const btn = document.querySelector('.btn-submit');
+    btn.disabled = true;
+    btn.textContent = 'Generating…';
+    try {
+      const payload = buildPayload();
+      const res = await fetch('/api/receipts', {
+        method: 'POST',
+        headers: {'Content-Type':'application/json'},
+        body: JSON.stringify(payload),
+      });
+      if (!res.ok) {
+        const err = await res.json();
+        const detail = err.detail;
+        const msg = Array.isArray(detail)
+          ? detail.map(e => (e.loc ? e.loc.slice(1).join('.') + ': ' : '') + e.msg).join('\n')
+          : (typeof detail === 'string' ? detail : JSON.stringify(detail));
+        throw new Error(msg || 'Server error');
+      }
+      const data = await res.json();
+      document.getElementById('result-card').style.display = 'block';
+      document.getElementById('result-info').innerHTML =
+        `Receipt #${data.id} &nbsp;·&nbsp; Booking ${data.order_number}<br>` +
+        `<strong style="letter-spacing:1px">${data.transaction_token || ''}</strong><br>` +
+        `${data.currency} ${Number(data.total).toLocaleString('en', {minimumFractionDigits:2})}`;
+      // Auto-download the PDF
+      const a = document.createElement('a');
+      a.href     = data.pdf_url;
+      a.download = `receipt_${data.id}.pdf`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      loadRecent();
+    } catch(e) {
+      alert('Error: ' + e.message);
+    } finally {
+      btn.disabled = false;
+      btn.textContent = '▶ Generate Receipt';
+    }
+  }
+
+  async function loadRecent() {
+    try {
+      const res  = await fetch('/api/receipts?limit=8');
+      const list = await res.json();
+      const el   = document.getElementById('recent-list');
+      if (!list.length) { el.innerHTML = '<div class="empty-state">No receipts yet.</div>'; return; }
+      el.innerHTML = list.map(r => `
+        <div class="receipt-item">
+          <div>
+            <div class="ri-id">#${r.id} &nbsp; Booking ${r.order_number}</div>
+            <div class="ri-info" style="letter-spacing:0.5px">${r.transaction_token || ''}</div>
+            <div class="ri-info">${new Date(r.created_at).toLocaleString()}</div>
+          </div>
+          <div style="text-align:right">
+            <div class="ri-total">${r.currency} ${Number(r.total).toLocaleString('en',{minimumFractionDigits:2})}</div>
+            <a href="${r.pdf_url}" target="_blank">PDF &rarr;</a>
+          </div>
+        </div>
+      `).join('');
+    } catch {}
+  }
+
+  // Initialise
+  addItem();
+  loadRecent();
+
+  // Auto-generate order number
+  document.getElementById('order_number').value = Math.floor(10000 + Math.random() * 90000);
+</script>
+</body>
+</html>

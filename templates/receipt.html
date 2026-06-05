@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Receipt #{{ r.id }} — {{ r.company_name }}</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: #f0f0f0;
+      font-family: 'Courier New', Courier, monospace;
+      display: flex;
+      justify-content: center;
+      padding: 20px 10px 40px;
+      min-height: 100vh;
+    }
+
+    .receipt {
+      background: #fff;
+      width: 100%;
+      max-width: 340px;
+      border-radius: 4px;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.15);
+      padding: 24px 16px 20px;
+      position: relative;
+    }
+
+    .receipt::before {
+      content: '';
+      display: block;
+      width: 100%;
+      height: 12px;
+      background: repeating-linear-gradient(90deg, #f0f0f0 0 12px, transparent 12px 24px);
+      position: absolute;
+      top: -12px;
+      left: 0;
+    }
+
+    .company-name {
+      text-align: center;
+      font-size: 1.4rem;
+      font-weight: 900;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      margin-bottom: 4px;
+    }
+    .company-sub {
+      text-align: center;
+      font-size: 0.72rem;
+      color: #444;
+      line-height: 1.6;
+      margin-bottom: 14px;
+    }
+
+    .divider {
+      border: none;
+      border-top: 1px dashed #999;
+      margin: 10px 0;
+    }
+
+    .row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.78rem;
+      padding: 2px 0;
+    }
+    .row .label { color: #555; }
+    .row .value { font-weight: 600; text-align: right; max-width: 60%; word-break: break-word; }
+
+    .section-title {
+      font-size: 0.68rem;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: #888;
+      margin: 10px 0 4px;
+    }
+
+    .items { width: 100%; border-collapse: collapse; margin: 6px 0; }
+    .items th {
+      font-size: 0.65rem;
+      text-transform: uppercase;
+      color: #888;
+      border-bottom: 1px dashed #ccc;
+      padding: 3px 0;
+    }
+    .items th:last-child, .items td:last-child { text-align: right; }
+    .items td {
+      font-size: 0.78rem;
+      padding: 4px 0;
+      border-bottom: 1px solid #f4f4f4;
+    }
+    .item-name { font-weight: 600; }
+    .item-cat  { font-size: 0.65rem; color: #888; text-transform: capitalize; }
+
+    .totals { margin-top: 8px; }
+    .totals .row { font-size: 0.78rem; }
+    .totals .total-row {
+      font-size: 1.05rem;
+      font-weight: 900;
+      margin-top: 6px;
+      padding-top: 6px;
+      border-top: 2px solid #222;
+    }
+
+    .ticket-info {
+      text-align: center;
+      font-size: 0.75rem;
+      margin: 14px 0 6px;
+    }
+    .ticket-number { font-size: 1rem; font-weight: 700; }
+    .thank-you {
+      text-align: center;
+      font-size: 1rem;
+      font-weight: 700;
+      letter-spacing: 2px;
+      margin: 10px 0;
+    }
+
+    .notes-box {
+      background: #f9f9f9;
+      border-left: 3px solid #ddd;
+      padding: 6px 10px;
+      font-size: 0.72rem;
+      color: #555;
+      margin: 8px 0;
+      white-space: pre-line;
+    }
+
+    /* Token badge */
+    .token-block {
+      text-align: center;
+      margin: 10px 0 6px;
+    }
+    .token-badge {
+      display: inline-block;
+      background: #111;
+      color: #fff;
+      font-size: 0.8rem;
+      font-weight: 700;
+      letter-spacing: 2px;
+      padding: 5px 14px;
+      border-radius: 3px;
+    }
+    .token-label {
+      font-size: 0.62rem;
+      color: #888;
+      margin-top: 3px;
+      letter-spacing: 0.5px;
+    }
+
+    /* Barcode block */
+    .barcode-block {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      margin-top: 14px;
+      gap: 6px;
+    }
+    .barcode-block img {
+      width: 100%;
+      max-width: 280px;
+      height: 60px;
+      object-fit: fill;
+      border: 1px solid #ddd;
+      border-radius: 2px;
+      background: #fff;
+    }
+    .barcode-caption {
+      font-size: 0.62rem;
+      color: #888;
+      text-align: center;
+      letter-spacing: 0.5px;
+    }
+
+    .btn-download {
+      display: block;
+      text-align: center;
+      background: #111;
+      color: #fff;
+      font-family: 'Courier New', Courier, monospace;
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: 1px;
+      padding: 10px 0;
+      border-radius: 4px;
+      text-decoration: none;
+      margin-top: 12px;
+    }
+    .btn-download:hover { background: #333; }
+
+    .footer-note {
+      text-align: center;
+      font-size: 0.62rem;
+      color: #aaa;
+      margin-top: 14px;
+    }
+
+    @media print {
+      body { background: none; padding: 0; }
+      .receipt { box-shadow: none; max-width: 100%; }
+      .btn-download { display: none; }
+    }
+  </style>
+</head>
+<body>
+<div class="receipt">
+
+  <!-- Company header -->
+  <div class="company-name">{{ r.company_name }}</div>
+  <div class="company-sub">
+    {% if r.company_address %}{{ r.company_address }}<br>{% endif %}
+    {% if r.company_city %}{{ r.company_city }}<br>{% endif %}
+    {% if r.company_phone %}{{ r.company_phone }}<br>{% endif %}
+    {% if r.company_tin %}<strong>PIN: {{ r.company_tin }}</strong>{% endif %}
+  </div>
+
+  <hr class="divider">
+
+  <!-- Trip meta -->
+  <div class="row">
+    <span class="label">Driver</span>
+    <span class="value">{{ r.server or "—" }}</span>
+  </div>
+  <div class="row">
+    <span class="label">Vehicle</span>
+    <span class="value">{{ r.station or "—" }}</span>
+  </div>
+
+  <hr class="divider">
+
+  <div class="row">
+    <span class="label">Booking #</span>
+    <span class="value">{{ r.order_number }}</span>
+  </div>
+  <div class="row">
+    <span class="label">Service</span>
+    <span class="value">{{ r.service_type }}</span>
+  </div>
+  {% if r.table_number %}
+  <div class="row">
+    <span class="label">Pick-up</span>
+    <span class="value">{{ r.table_number }}</span>
+  </div>
+  {% endif %}
+  {% if r.room_number %}
+  <div class="row">
+    <span class="label">Drop-off</span>
+    <span class="value">{{ r.room_number }}</span>
+  </div>
+  {% endif %}
+  {% if r.customer_name %}
+  <div class="row">
+    <span class="label">Customer</span>
+    <span class="value">{{ r.customer_name }}</span>
+  </div>
+  {% if r.customer_phone %}
+  <div class="row">
+    <span class="label">Phone</span>
+    <span class="value">{{ r.customer_phone }}</span>
+  </div>
+  {% endif %}
+  {% endif %}
+
+  <hr class="divider">
+
+  <!-- Services -->
+  <div class="section-title">Services</div>
+  <table class="items">
+    <thead>
+      <tr>
+        <th style="width:30px">Qty</th>
+        <th style="text-align:left">Description</th>
+        <th>Amount</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for item in r.items %}
+      <tr>
+        <td>{{ item.quantity | int if item.quantity == item.quantity | int else item.quantity }}</td>
+        <td>
+          <div class="item-name">{{ item.name }}</div>
+          <div class="item-cat">{{ item.category }}</div>
+        </td>
+        <td>{{ "{:,.2f}".format(item.total_price) }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+  <!-- Totals -->
+  <div class="totals">
+    {% if r.discount > 0 %}
+    <div class="row">
+      <span class="label">Subtotal</span>
+      <span class="value">{{ "{:,.2f}".format(r.subtotal) }}</span>
+    </div>
+    <div class="row">
+      <span class="label">Discount</span>
+      <span class="value">- {{ "{:,.2f}".format(r.discount) }}</span>
+    </div>
+    {% endif %}
+    <div class="row total-row">
+      <span>TOTAL</span>
+      <span>{{ r.currency }} {{ "{:,.2f}".format(r.total) }}</span>
+    </div>
+    {% if r.payment_method %}
+    <div class="row" style="margin-top:6px;">
+      <span class="label">Payment</span>
+      <span class="value">{{ r.payment_method }}</span>
+    </div>
+    {% endif %}
+  </div>
+
+  {% if r.notes %}
+  <hr class="divider">
+  <div class="notes-box">{{ r.notes }}</div>
+  {% endif %}
+
+  <hr class="divider">
+
+  <!-- Footer -->
+  {% if r.ebm_invoice_number %}
+  <div style="text-align:center;font-size:0.72rem;margin-bottom:4px;">
+    <span style="background:#f5f5f5;border:1px solid #ddd;padding:3px 10px;border-radius:3px;letter-spacing:1px;">
+      KRA/EBM: {{ r.ebm_invoice_number }}
+    </span>
+  </div>
+  {% endif %}
+  <div class="ticket-info">
+    <div class="ticket-number">&gt;&gt; Booking #: {{ r.id }} &lt;&lt;</div>
+    <div>{{ r.created_at.strftime("%m/%d/%Y %I:%M:%S %p") }}</div>
+  </div>
+
+  <!-- Transaction token -->
+  <div class="token-block">
+    <div class="token-badge">{{ token }}</div>
+    <div class="token-label">TRANSACTION TOKEN</div>
+  </div>
+
+  <div class="thank-you">THANK  YOU!</div>
+
+  <!-- Barcode -->
+  <div class="barcode-block">
+    <img src="data:image/png;base64,{{ barcode_b64 }}" alt="Transaction barcode — {{ token }}">
+    <div class="barcode-caption">Scan barcode · use token to retrieve your receipt</div>
+  </div>
+
+  <!-- Download button -->
+  <a href="{{ pdf_url }}" class="btn-download">&#11123; Download PDF Receipt</a>
+
+  <div class="footer-note" style="margin-top:12px;">
+    Receipt #{{ r.id }} &nbsp;·&nbsp; {{ r.company_name }}<br>
+    Nairobi Transportation Receipt System
+  </div>
+
+</div>
+</body>
+</html>
